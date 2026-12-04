@@ -32,6 +32,7 @@ function visit(name) {
 }
 visit("create-fungi-app");
 visit("@fungi.computer/agar");
+visit("@fungi.computer/agar-browser");
 visit("@fungi.computer/caps");
 await rm(destination, { recursive: true, force: true });
 await mkdir(destination, { recursive: true });

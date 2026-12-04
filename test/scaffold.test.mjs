@@ -36,6 +36,14 @@ test("a named project scaffolds without a terminal and preserves existing files"
       await readFile(join(project, "package.json"), "utf8"),
     );
     assert.equal(manifest.name, "my-app");
+    assert.match(
+      manifest.dependencies["@fungi.computer/agar-browser"],
+      /^\d+\.\d+\.\d+$/,
+    );
+    assert.match(
+      await readFile(join(project, "src/main.tsx"), "utf8"),
+      /@fungi\.computer\/agar-browser/,
+    );
     assert.equal(manifest.fungi.backendDefinition, "src/backend/methods.ts");
     assert.equal(manifest.fungi.backendDeclaration, undefined);
     assert.deepEqual(manifest.fungi.app.capabilities, []);

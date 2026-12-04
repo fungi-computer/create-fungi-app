@@ -101,7 +101,10 @@ await writeFile(
   '#!/bin/sh\nprintf "docker invoked\\n" >> "$(dirname "$0")/docker-attempts"\nexit 127\n',
   { mode: 0o755 },
 );
+// Keep child scratch files in this fixture and avoid the host's shared watch limit.
 const env = {
+  TMPDIR: directory,
+  CHOKIDAR_USEPOLLING: "1",
   PATH: `${bin}:${process.env.PATH}`,
   HOME: home,
   DOCKER_HOST: `unix://${join(home, "missing-docker.sock")}`,

@@ -1,4 +1,4 @@
-import { connectApp } from "@fungi.computer/agar";
+import { connectApp } from "@fungi.computer/agar-browser";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.js";
 import "@fungi.computer/caps/styles.css";

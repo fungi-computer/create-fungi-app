@@ -42,7 +42,8 @@
     "@fungi.computer/caps": "0.0.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "zod": "4.4.3"
+    "zod": "4.4.3",
+    "@fungi.computer/agar-browser": "0.0.0"
   },
   "devDependencies": {
     "create-fungi-app": "0.0.0",
@@ -50,7 +51,7 @@
     "typescript": "5.9.3",
     "@types/react": "18.3.3",
     "@types/react-dom": "18.3.0",
-    "@cloudflare/workers-types": "5.20261102.1",
+    "@cloudflare/workers-types": "5.20261109.1",
     "wrangler": "4.159.0",
     "vite": "8.2.2",
     "@vitejs/plugin-react": "6.1.1"

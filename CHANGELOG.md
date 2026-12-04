@@ -1,5 +1,18 @@
 # create-fungi-app
 
+## 0.0.212
+
+### Patch Changes
+
+- Changes since 0.0.211:
+
+  - fix(create-fungi-app): match wrangler's workers types peer
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/oyster@0.69.0
+  - @fungi.computer/puffball@0.21.0
+
 ## 0.0.211
 
 ### Patch Changes
