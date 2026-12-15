@@ -1,5 +1,14 @@
 # create-fungi-app
 
+## 0.0.338
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/oyster@0.80.0
+  - @fungi.computer/puffball@0.24.0
+
 ## 0.0.337
 
 ### Patch Changes
