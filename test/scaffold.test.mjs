@@ -16,6 +16,41 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+test("the scaffold supports the same Node releases as Oyster", async () => {
+  const manifest = async (path) =>
+    JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
+  assert.equal(
+    (await manifest("../package.json")).engines.node,
+    (await manifest("../../oyster/package.json")).engines.node,
+  );
+});
+
+for (const command of ["cli", "app-cli"]) {
+  test(`${command} checks Node before loading the command`, () => {
+    const entry = new URL(`../src/${command}.ts`, import.meta.url);
+    const result = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        import.meta.resolve("tsx"),
+        "--input-type=module",
+        "--eval",
+        `Object.defineProperty(process.versions, "node", { value: "24.1.0" });
+         await import(${JSON.stringify(entry.href)});`,
+        "--",
+        "--help",
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 1);
+    assert.match(
+      result.stderr,
+      /needs Node 24\.2\.0 or newer; this is Node 24\.1\.0\./u,
+    );
+    assert.equal(result.stdout, "");
+  });
+}
+
 test("a named project scaffolds without a terminal and preserves existing files", async () => {
   const directory = await mkdtemp(join(tmpdir(), "create-fungi-app-"));
   try {

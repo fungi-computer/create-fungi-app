@@ -1,5 +1,30 @@
 # create-fungi-app
 
+## 0.0.357
+
+### Patch Changes
+
+- Changes since 0.0.356:
+
+  - fix(repository): close the group-kill rule's bypasses and pin its owners by
+    exact path
+  - fix(oyster): preserve stored recipes and check node before loading each
+    command
+  - fix(oyster): check node before loading the cli and bundle the app runtime
+    range
+  - fix(create-fungi-app): show the address to open for local development
+  - fix(create-fungi-app): serve the app at its printed dev address
+  - fix(repository): signal process groups in packages and apps only through
+    guarded helpers
+  - fix(oyster): share package staging and preserve setup failures
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/lantern@0.4.10
+  - @fungi.computer/oyster@0.86.0
+  - @fungi.computer/puffball@0.26.0
+
 ## 0.0.356
 
 ### Patch Changes

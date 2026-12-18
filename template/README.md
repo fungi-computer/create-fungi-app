@@ -3,7 +3,7 @@
 This App has Caps UI and one typed backend method. Oyster hosts both surfaces;
 the UI calls `greet` through Agar's `app.methods` capability.
 
-Use Node 24.20.0, npm 11.19.0 and Git, then:
+Use Node 24.2 or newer, npm 11.19.0 and Git, then:
 
 ```sh
 npm install

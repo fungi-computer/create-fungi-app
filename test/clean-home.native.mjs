@@ -1,3 +1,4 @@
+import { signalProcessGroup } from "../../../tooling/proof-runner/process-group.mjs";
 import process from "node:process";
 import console from "node:console";
 import { URL, fileURLToPath } from "node:url";
@@ -15,9 +16,10 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
-import { createServer } from "node:http";
+import { createServer, get } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { text } from "node:stream/consumers";
 import { performance } from "node:perf_hooks";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium, expect } from "playwright/test";
@@ -142,6 +144,56 @@ function command(args, cwd, longRunning = false, executable = "npm") {
   });
   return { child, stopped, output: () => output };
 }
+// Send the wire Host unchanged, including no Host. Fetch supplies its own.
+async function checkDevAddress(origin) {
+  const { host, port } = new URL(origin);
+  for (const [address, status] of [
+    [host, 200],
+    [`foreign.invalid:${port}`, 404],
+    ["foreign.invalid", 404],
+    ["127.0.0.1", 404],
+    [`localhost:${port}`, 404],
+    [`[::1]:${port}`, 404],
+    [undefined, 400],
+  ]) {
+    for (const upgrade of [false, true]) {
+      const headers = {};
+      if (address !== undefined) headers.Host = address;
+      if (upgrade) {
+        headers["Sec-Fetch-Site"] = "same-origin";
+        if (address !== undefined) headers.Origin = `http://${address}`;
+        headers.Connection = "Upgrade";
+        headers.Upgrade = "websocket";
+        headers["Sec-WebSocket-Version"] = "13";
+        headers["Sec-WebSocket-Key"] = randomBytes(16).toString("base64");
+      }
+      const response = await new Promise((resolve, reject) => {
+        get(`${origin}/apps/app/`, { headers, setHost: false }, resolve)
+          .once("error", reject)
+          .once("upgrade", (incoming, socket) => {
+            socket.destroy();
+            resolve(incoming);
+          });
+      });
+      if (address === `localhost:${port}`)
+        assert.equal(
+          await text(response),
+          `This App runs at ${origin}/apps/app/. Open it there.`,
+        );
+      else response.resume();
+      assert.equal(
+        response.statusCode,
+        status,
+        `Host ${address}, upgrade ${upgrade}`,
+      );
+      assert.equal(
+        response.headers["x-fungi-app-release"] !== undefined,
+        status === 200,
+      );
+    }
+  }
+}
+
 let browser;
 try {
   assert.throws(() => execFileSync("docker", ["version"], { env }), {
@@ -250,6 +302,8 @@ if (!response.ok) throw new Error("Release installation refused: " + response.st
       );
       await delay(500);
     }
+    assert.ok(dev.output().includes(`App ready at ${origin}/apps/app/`));
+    await checkDevAddress(origin);
   }
   const result = await fetch(`${origin}/apps/app/methods/greet`, {
     method: "POST",
@@ -361,7 +415,7 @@ if (!response.ok) throw new Error("Release installation refused: " + response.st
     [...children].map(async (child) => {
       const closed = new Promise((done) => child.once("close", done));
       if (child.exitCode === null && child.signalCode === null)
-        process.kill(-child.pid, "SIGTERM");
+        signalProcessGroup(child.pid, "SIGTERM");
       await closed;
     }),
   );

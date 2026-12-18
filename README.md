@@ -10,7 +10,7 @@ method, running in a local standalone Oyster. Most people want
 Build and test an App locally without Docker, a Fungi Computer, or a Cloudflare
 account.
 
-Use Node 24.20.0, npm 11.19.0 and Git for Oyster's pinned build toolchain.
+Use Node 24.2 or newer, npm 11.19.0 and Git for Oyster's pinned build toolchain.
 
 ```sh
 npm create fungi-app@latest my-app
