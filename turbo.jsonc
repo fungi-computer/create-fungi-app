@@ -6,6 +6,10 @@
     // that pnpm reads until the tarball has been written.
     "stranger": {
       "dependsOn": ["$TURBO_EXTENDS$", "@fungi.computer/oyster#stranger"],
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tooling/release/{prepare-create-fungi-app.mjs,public-package-input.ts}",
+      ],
     },
   },
 }

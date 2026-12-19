@@ -23,6 +23,9 @@ terminal, running `npm create fungi-app@latest` with no directory asks for the
 project name and whether to install; without a terminal, pass the directory
 argument. Existing directories are refused.
 
+The generated `package.json` includes the library peer declarations published by
+its Oyster version, so the template Worker can build after a fresh install.
+
 Open the loopback URL printed by the development command. Click **Say hello** to
 call the backend. Save an edit in `src/` to rebuild the App and reload its page.
 

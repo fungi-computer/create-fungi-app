@@ -1,5 +1,18 @@
 # create-fungi-app
 
+## 0.0.380
+
+### Patch Changes
+
+- Changes since 0.0.379:
+
+  - fix(oyster): preserve consumer peer pins during release
+  - fix(oyster): complete optional-peer deployment contracts
+  - fix(oyster): complete optional-peer consumer packaging
+
+- Updated dependencies
+  - @fungi.computer/oyster@0.87.15
+
 ## 0.0.379
 
 ### Patch Changes
