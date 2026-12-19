@@ -1,0 +1,11 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // Both proofs pack Oyster. Its prepack replaces the same staging tree
+    // that pnpm reads until the tarball has been written.
+    "stranger": {
+      "dependsOn": ["$TURBO_EXTENDS$", "@fungi.computer/oyster#stranger"],
+    },
+  },
+}

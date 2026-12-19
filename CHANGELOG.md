@@ -1,5 +1,18 @@
 # create-fungi-app
 
+## 0.0.365
+
+### Patch Changes
+
+- Changes since 0.0.364:
+
+  - fix(create-fungi-app): order stranger proofs that stage the same Oyster
+    package
+  - fix(repository): route process signals through validated owners
+
+- Updated dependencies
+  - @fungi.computer/oyster@0.87.0
+
 ## 0.0.364
 
 ### Patch Changes
