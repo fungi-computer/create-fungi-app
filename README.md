@@ -29,6 +29,15 @@ its Oyster version, so the template Worker can build after a fresh install.
 Open the loopback URL printed by the development command. Click **Say hello** to
 call the backend. Save an edit in `src/` to rebuild the App and reload its page.
 
+To create the same App from code, call `scaffoldApp` with a new directory, then
+run `npm install` inside it:
+
+```ts
+import { scaffoldApp } from "create-fungi-app";
+
+await scaffoldApp("my-app");
+```
+
 You can also test the typed backend over HTTP while development is running:
 
 ```sh

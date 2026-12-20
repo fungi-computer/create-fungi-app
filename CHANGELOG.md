@@ -1,5 +1,16 @@
 # create-fungi-app
 
+## 0.0.393
+
+### Patch Changes
+
+- Changes since 0.0.392:
+
+  - fix(package-docs): make package quick starts compile
+
+- Updated dependencies
+  - @fungi.computer/oyster@0.88.5
+
 ## 0.0.392
 
 ### Patch Changes
