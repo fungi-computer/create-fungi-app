@@ -1,6 +1,6 @@
 {
   "name": "create-fungi-app",
-  "version": "0.0.383",
+  "version": "0.0.384",
   "description": "Create a TypeScript App with a local Oyster, then build a Release to install on your Oyster.",
   "homepage": "https://docs.fungi.computer/create-fungi-app",
   "keywords": [
@@ -42,7 +42,7 @@
     "@fungi.computer/lantern": "0.4.11",
     "semver": "7.8.5",
     "zod": "4.4.3",
-    "@fungi.computer/oyster": "0.87.18",
+    "@fungi.computer/oyster": "0.87.19",
     "@fungi.computer/puffball": "0.26.5",
     "effect": "4.0.2",
     "validate-npm-package-name": "7.0.2",
