@@ -34,7 +34,9 @@
     "package/template/tsconfig.json"
   ],
   "localDependencies": ["../cairn", "../lantern", "../oyster", "../puffball"],
-  "consumerDevDependencies": { "semver": "7.8.5" },
+  "consumerDevDependencies": {
+    "semver": "7.8.5"
+  },
   "runtimeFixture": "test/stranger/runtime.mjs",
   "typechecks": [
     {
