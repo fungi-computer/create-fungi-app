@@ -1,8 +1,9 @@
 import { URL } from "node:url";
 import { execFileSync } from "node:child_process";
-import { mkdir, readFile, rm } from "node:fs/promises";
-import { resolve, join } from "node:path";
+import { copyFile, mkdir, readFile, rm } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readPackedTarball } from "../../../tooling/repository/src/artifacts/stranger.ts";
 
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
 const destination = join(repository, ".botanical/create-fungi-app/archives");
@@ -36,9 +37,10 @@ visit("@fungi.computer/agar-browser");
 visit("@fungi.computer/caps");
 await rm(destination, { recursive: true, force: true });
 await mkdir(destination, { recursive: true });
+// Each package's `pack` task left its tarball; this script only gathers them.
 for (const name of closure) {
-  execFileSync("pnpm", ["pack", "--pack-destination", resolve(destination)], {
-    cwd: packages.get(name).directory,
-    stdio: "inherit",
-  });
+  const { directory } = packages.get(name);
+  const packed = await readPackedTarball({ directory, name });
+  if (packed.kind === "error") throw new Error(packed.error.detail);
+  await copyFile(packed.filename, join(destination, basename(packed.filename)));
 }

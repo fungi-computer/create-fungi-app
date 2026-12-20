@@ -1,5 +1,17 @@
 # create-fungi-app
 
+## 0.0.392
+
+### Patch Changes
+
+- Changes since 0.0.391:
+
+  - fix(tooling): read packed tarballs from the pack task in every proof
+
+- Updated dependencies
+  - @fungi.computer/oyster@0.88.4
+  - @fungi.computer/puffball@0.26.8
+
 ## 0.0.391
 
 ### Patch Changes
