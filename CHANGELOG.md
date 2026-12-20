@@ -1,5 +1,24 @@
 # create-fungi-app
 
+## 0.0.388
+
+### Patch Changes
+
+- Changes since 0.0.387:
+
+  - fix(tooling): keep stranger build ordering and published versions in the
+    starter proof
+  - fix(tooling): pack each package once for every stranger proof
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/cairn@0.1.2
+  - @fungi.computer/lantern@0.4.13
+  - @fungi.computer/oyster@0.88.0
+  - @fungi.computer/puffball@0.26.7
+
 ## 0.0.387
 
 ### Patch Changes

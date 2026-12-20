@@ -29,7 +29,17 @@ for (const spec of Object.values(consumer.dependencies)) {
   archives.set(manifest.name, { manifest, path });
 }
 let origin;
-const registry = createServer((request, response) => {
+// A published package outside the local closure (the scaffold installs
+// agar-browser from npm) pins the versions npm serves, so a local publication
+// is served alongside the published versions of the same package, never
+// instead of them.
+async function publishedVersions(url) {
+  const reply = await globalThis.fetch(`https://registry.npmjs.org${url}`);
+  if (reply.status === 404) return {};
+  assert.ok(reply.ok, `npm registry answered ${reply.status} for ${url}`);
+  return (await reply.json()).versions ?? {};
+}
+const registry = createServer(async (request, response) => {
   const name = decodeURIComponent(
     new URL(request.url, "http://localhost").pathname.slice(1),
   );
@@ -45,12 +55,14 @@ const registry = createServer((request, response) => {
       .writeHead(307, { Location: `https://registry.npmjs.org${request.url}` })
       .end();
   const { manifest } = archive;
+  const published = await publishedVersions(request.url);
   response.setHeader("content-type", "application/json");
   response.end(
     JSON.stringify({
       name,
       "dist-tags": { latest: manifest.version },
       versions: {
+        ...published,
         [manifest.version]: {
           ...manifest,
           dist: { tarball: `${origin}/tarball/${encodeURIComponent(name)}` },
