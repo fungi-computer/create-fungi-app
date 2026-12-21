@@ -1,5 +1,15 @@
 # create-fungi-app
 
+## 0.0.400
+
+### Patch Changes
+
+- Republish current source after an earlier publication advanced npm beyond the
+  source version.
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/oyster@0.88.12
+
 ## 0.0.398
 
 ### Patch Changes
