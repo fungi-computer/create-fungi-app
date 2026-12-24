@@ -98,6 +98,39 @@ test("a named project scaffolds without a terminal and preserves existing files"
   }
 });
 
+test("a failed build names npm's reason and the next step", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "fungi-app-unlocked-"));
+  try {
+    const created = spawnSync(
+      process.execPath,
+      ["--import", import.meta.resolve("tsx"), cli, "my-app", "--no-install"],
+      { cwd: directory, encoding: "utf8", env: { PATH: process.env.PATH } },
+    );
+    assert.equal(created.status, 0, created.stdout + created.stderr);
+    const result = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        import.meta.resolve("tsx"),
+        fileURLToPath(new URL("../src/app-cli.ts", import.meta.url)),
+        "build",
+      ],
+      {
+        cwd: join(directory, "my-app"),
+        encoding: "utf8",
+        env: { PATH: process.env.PATH, HOME: directory },
+      },
+    );
+    const output = result.stdout + result.stderr;
+    assert.equal(result.status, 1, output);
+    assert.match(output, /package-lock\.json/u);
+    assert.match(output, /Run npm install in the App's directory/u);
+    assert.ok(!output.includes(directory), output);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("a failed App command exits without publishing private filesystem details", async () => {
   const directory = await mkdtemp(join(tmpdir(), "fungi-app-private-path-"));
   try {
@@ -118,6 +151,7 @@ test("a failed App command exits without publishing private filesystem details",
     const output = result.stdout + result.stderr;
     assert.equal(result.status, 1);
     assert.match(output, /App command failed\./);
+    assert.match(output, /Run this in your App's directory/u);
     assert.ok(
       !output.includes(directory),
       "Underlying filesystem paths must stay out of command output",

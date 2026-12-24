@@ -2,6 +2,28 @@
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
+    // The first App a customer builds, in clean containers, from the packages
+    // that npm would serve. It installs what the App template asks for.
+    "test:merge": {
+      "cache": false,
+      "dependsOn": [
+        "$TURBO_EXTENDS$",
+        "pack",
+        "@fungi.computer/agar#pack",
+        "@fungi.computer/agar-browser#pack",
+        "@fungi.computer/caps#pack",
+      ],
+    },
+    "test": {
+      "cache": false,
+      "dependsOn": [
+        "$TURBO_EXTENDS$",
+        "pack",
+        "@fungi.computer/agar#pack",
+        "@fungi.computer/agar-browser#pack",
+        "@fungi.computer/caps#pack",
+      ],
+    },
     // Both proofs pack Oyster. Its prepack replaces the same staging tree
     // that pnpm reads until the tarball has been written.
     "stranger": {

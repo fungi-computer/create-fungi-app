@@ -1,4 +1,5 @@
 import { signalProcessGroup } from "../../../tooling/proof-runner/process-group.mjs";
+import { packedRegistry } from "./packed-registry.mjs";
 import process from "node:process";
 import console from "node:console";
 import { URL, fileURLToPath } from "node:url";
@@ -6,8 +7,7 @@ const { fetch } = globalThis;
 // Run against packed archives only: no workspace links or inherited HOME.
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { randomBytes } from "node:crypto";
 import {
   mkdtemp,
   mkdir,
@@ -16,7 +16,7 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
-import { createServer, get } from "node:http";
+import { get } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { text } from "node:stream/consumers";
@@ -27,70 +27,9 @@ import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 
-const archiveDirectory = resolve(process.argv[2]);
-const archives = new Map();
-for (const filename of await readdir(archiveDirectory)) {
-  if (!filename.endsWith(".tgz")) continue;
-  const path = join(archiveDirectory, filename);
-  const manifest = JSON.parse(
-    execFileSync("tar", ["-xOf", path, "package/package.json"], {
-      encoding: "utf8",
-    }),
-  );
-  assert.notEqual(manifest.private, true, `${manifest.name} is private`);
-  archives.set(manifest.name, {
-    manifest,
-    path,
-    filename,
-    integrity: `sha512-${createHash("sha512")
-      .update(await readFile(path))
-      .digest("base64")}`,
-  });
-}
-assert.ok(archives.has("create-fungi-app"));
-assert.ok(archives.has("@fungi.computer/oyster"));
-// A read-only npm fixture serves the exact packed manifests and archives.
-// npm itself still owns resolution, installation and initializer dispatch.
-let registryOrigin;
-const registry = createServer((request, response) => {
-  const pathname = decodeURIComponent(
-    new URL(request.url, "http://localhost").pathname,
-  );
-  const tarball = [...archives.values()].find(
-    (archive) => pathname === `/tarballs/${archive.filename}`,
-  );
-  if (tarball) {
-    response.setHeader("Content-Type", "application/octet-stream");
-    createReadStream(tarball.path).pipe(response);
-    return;
-  }
-  const archive = archives.get(pathname.slice(1));
-  if (!archive) {
-    response
-      .writeHead(307, { Location: `https://registry.npmjs.org${request.url}` })
-      .end();
-    return;
-  }
-  const { manifest, integrity, filename } = archive;
-  response.setHeader("Content-Type", "application/json");
-  response.end(
-    JSON.stringify({
-      name: manifest.name,
-      "dist-tags": { latest: manifest.version },
-      versions: {
-        [manifest.version]: {
-          ...manifest,
-          dist: {
-            integrity,
-            tarball: `${registryOrigin}/tarballs/${filename}`,
-          },
-        },
-      },
-    }),
-  );
-});
-await new Promise((done) => registry.listen(0, "127.0.0.1", done));
-registryOrigin = `http://127.0.0.1:${registry.address().port}`;
+const { origin: registryOrigin, server: registry } = await packedRegistry(
+  resolve(process.argv[2]),
+);
 const directory = await mkdtemp(join(tmpdir(), "fungi-app-clean-home-"));
 const home = join(directory, "home");
 const bin = join(directory, "bin");

@@ -6,6 +6,8 @@
     "package/dist/app-cli.js",
     "package/dist/cli.d.ts",
     "package/dist/cli.js",
+    "package/dist/failure.d.ts",
+    "package/dist/failure.js",
     "package/dist/ids.d.ts",
     "package/dist/ids.js",
     "package/dist/index.d.ts",

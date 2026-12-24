@@ -2,11 +2,10 @@ import { spawn } from "node:child_process";
 import { basename, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { Cli, isCancel } from "@fungi.computer/lantern";
+import { CommandError, describeFailure } from "./failure.js";
 import { projectName, scaffoldApp } from "./index.js";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
-
-class InputError extends Error {}
 
 const cli = new Cli({ brand: "fungi" });
 try {
@@ -21,9 +20,9 @@ try {
     cli.info("npm create fungi-app@latest my-app [-- --no-install]");
   } else {
     if (positionals.length > 1)
-      throw new InputError("Provide one project directory, such as my-app.");
+      throw new CommandError("Provide one project directory, such as my-app.");
     if (positionals.length === 0 && !cli.interactive)
-      throw new InputError(
+      throw new CommandError(
         "Provide a project directory when running without a terminal: npm create fungi-app@latest my-app",
       );
     cli.welcome("Create a Fungi App");
@@ -44,7 +43,7 @@ try {
     } else {
       const directory = name;
       if (!projectName.safeParse(basename(resolve(directory))).success)
-        throw new InputError(
+        throw new CommandError(
           "Choose a directory with a valid npm package name, such as my-app.",
         );
       await cli.task("Creating your App", async () => scaffoldApp(directory));
@@ -68,7 +67,12 @@ try {
               child.once("error", reject);
               child.once("exit", (code) => {
                 if (code === 0) done();
-                else reject(new Error("Dependency installation failed."));
+                else
+                  reject(
+                    new CommandError(
+                      `npm could not install the App's packages; its lines above say why. Your App is in ${directory}. Run npm install there to try again.`,
+                    ),
+                  );
               });
             }),
         );
@@ -82,13 +86,11 @@ try {
   const code =
     cause instanceof Error && "code" in cause ? cause.code : undefined;
   const message =
-    cause instanceof InputError
-      ? cause.message
-      : code === "ERR_PARSE_ARGS_UNKNOWN_OPTION"
-        ? "Unknown option. Run create-fungi-app --help for usage."
-        : code === "EEXIST"
-          ? "That directory already exists. Choose a new directory."
-          : "App creation failed.";
+    code === "ERR_PARSE_ARGS_UNKNOWN_OPTION"
+      ? "Unknown option. Run create-fungi-app --help for usage."
+      : code === "EEXIST"
+        ? "That directory already exists. Choose a new directory."
+        : describeFailure(cause, process.cwd());
   Effect.runSync(Effect.logError("App creation failed.", Redacted.make(cause)));
   cli.cancel(message);
   process.exitCode = 1;

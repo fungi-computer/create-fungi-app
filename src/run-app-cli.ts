@@ -1,5 +1,6 @@
 import { signalProcessGroup } from "./signal-process-group.js";
 import { starterIds } from "./ids.js";
+import { CommandError, describeFailure } from "./failure.js";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { watch } from "node:fs";
@@ -47,7 +48,10 @@ async function build(out: string) {
     await readFile(join(root, "package.json"), "utf8"),
   );
   const appId = manifest.fungi.appId;
-  if (appId === undefined) throw new Error("App manifest requires fungi.appId");
+  if (appId === undefined)
+    throw new CommandError(
+      "package.json has no fungi.appId. Start from npm create fungi-app@latest, or copy that line from another App and give it its own ID.",
+    );
   const recipe = appBuildRecipe(manifest, "");
   const publisher = createAppPublisher({
     config: { appId, recipe },
@@ -148,7 +152,12 @@ export default { async fetch(request, env, context) {
     child.once("error", reject);
     child.once("exit", (code) => {
       if (lifecycle.signal.aborted || code === 0) done();
-      else reject(new Error("Wrangler stopped before the App was closed."));
+      else
+        reject(
+          new CommandError(
+            `The local Oyster stopped. Its last lines above say why. If the port is taken, run npm run dev -- --port ${String(port + 1)}.`,
+          ),
+        );
     });
   });
   // Attach the rejection handler immediately while startup and compilation run.
@@ -178,8 +187,8 @@ export default { async fetch(request, env, context) {
       },
     });
     if (!response.ok)
-      throw new Error(
-        `Oyster refused the App installation (${String(response.status)}).`,
+      throw new CommandError(
+        `The local Oyster refused the App (HTTP ${String(response.status)}). Its lines above say why.`,
       );
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -204,7 +213,10 @@ export default { async fetch(request, env, context) {
         );
         if (cause instanceof InstallationObservationError)
           reportUnconfirmedInstallation(cause);
-        else cli.info("App rebuild failed. Fix the source and save again.");
+        else
+          cli.info(
+            `App rebuild failed.\n${describeFailure(cause, root)}\nFix it and save again; the last working version keeps running.`,
+          );
       }
     } finally {
       rebuilding = false;
@@ -231,13 +243,16 @@ export default { async fetch(request, env, context) {
       lifecycle.signal.throwIfAborted();
       if (Result.isSuccess(readiness) && readiness.success.ok) break;
       if (attempt === 119)
-        throw new Error("Wrangler did not start within one minute.", {
-          cause: Result.isFailure(readiness)
-            ? readiness.failure
-            : new Error(
-                `Wrangler returned HTTP ${String(readiness.success.status)}.`,
-              ),
-        });
+        throw new CommandError(
+          "The local Oyster did not start within one minute. Its lines above say why; then run npm run dev again.",
+          {
+            cause: Result.isFailure(readiness)
+              ? readiness.failure
+              : new Error(
+                  `Wrangler returned HTTP ${String(readiness.success.status)}.`,
+                ),
+          },
+        );
       await delay(500, undefined, { signal: lifecycle.signal });
     }
     await install();
@@ -263,6 +278,15 @@ export default { async fetch(request, env, context) {
   }
 }
 
+function readPort(input: string): number {
+  const port = z.coerce.number().int().min(1).max(65535).safeParse(input);
+  if (!port.success)
+    throw new CommandError(
+      `${input} is not a port. Choose a number from 1 to 65535, such as --port 61343.`,
+    );
+  return port.data;
+}
+
 function reportUnconfirmedInstallation(cause: InstallationObservationError) {
   cli.info(
     `Installation outcome unconfirmed (request ${cause.requestId}). Oyster may still finish; stopping observation does not cancel it.`,
@@ -279,13 +303,12 @@ try {
   });
   if (values.help) cli.info("fungi-app build | fungi-app dev [--port 61343]");
   else if (positionals.length !== 1)
-    throw new Error("Choose fungi-app build or fungi-app dev.");
+    throw new CommandError("Choose fungi-app build or fungi-app dev.");
   else if (positionals[0] === "build") {
     await cli.task("Building Release", () => build(resolve(root, "dist")));
     cli.outro("Release ready in dist/release.json and dist/artifacts/.");
-  } else if (positionals[0] === "dev")
-    await dev(z.coerce.number().int().min(1).max(65535).parse(values.port));
-  else throw new Error("Choose fungi-app build or fungi-app dev.");
+  } else if (positionals[0] === "dev") await dev(readPort(values.port));
+  else throw new CommandError("Choose fungi-app build or fungi-app dev.");
 } catch (cause) {
   if (!shutdown.interrupted) {
     if (cause instanceof InstallationObservationError)
@@ -293,7 +316,7 @@ try {
     Effect.runSync(
       Effect.logError("App command failed.", Redacted.make(cause)),
     );
-    cli.cancel("App command failed.");
+    cli.cancel(`App command failed.\n${describeFailure(cause, root)}`);
     process.exitCode = 1;
   }
 }

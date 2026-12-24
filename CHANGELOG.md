@@ -1,5 +1,17 @@
 # create-fungi-app
 
+## 0.0.422
+
+### Patch Changes
+
+- Changes since 0.0.421:
+
+  - fix(create-fungi-app): keep the redacted error log beside the plain reason
+  - fix(create-fungi-app): say why a command failed and what to do next
+
+- Updated dependencies
+  - @fungi.computer/oyster@0.93.0
+
 ## 0.0.421
 
 ### Patch Changes
