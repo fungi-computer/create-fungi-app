@@ -4,7 +4,7 @@ import { CommandError, describeFailure } from "./failure.js";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { watch } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
@@ -77,15 +77,53 @@ async function build(out: string) {
   return encoded;
 }
 
+async function readIfPresent<A>(read: Promise<A>): Promise<A | null> {
+  try {
+    return await read;
+  } catch (cause) {
+    if (cause instanceof Error && "code" in cause && cause.code === "ENOENT")
+      return null;
+    throw cause;
+  }
+}
+
+/**
+ * Oyster keeps its address with the data it stores, and refuses that data at
+ * any other. The local data therefore keeps the address of its first start,
+ * whichever port serves it.
+ */
+async function localDataAddress(data: string, origin: string) {
+  const path = join(data, "oyster-origin");
+  const recorded = await readIfPresent(readFile(path, "utf8"));
+  if (recorded !== null)
+    return {
+      address: z.url().parse(recorded.trim()),
+      confirm: () => Promise.resolve(),
+      unknown: false,
+    };
+  const record = async () => {
+    await mkdir(data, { recursive: true });
+    await writeFile(path, `${origin}\n`);
+  };
+  // Data from before addresses were recorded: only a start that it accepts
+  // shows that this is its address.
+  const unknown =
+    (await readIfPresent(access(join(data, "v3")).then(() => true))) !== null;
+  if (!unknown) await record();
+  return { address: origin, confirm: record, unknown };
+}
+
 async function dev(port: number) {
   const directory = join(root, ".botanical/dev");
   const out = join(directory, "release");
   const key = randomBytes(24).toString("hex");
   const origin = `http://127.0.0.1:${String(port)}`;
+  const data = join(root, ".wrangler");
+  const local = await localDataAddress(data, origin);
   await mkdir(directory, { recursive: true });
   await writeFile(
     join(directory, ".dev.vars"),
-    `OYSTER_OWNER_KEY=${key}\nOYSTER_ORIGIN=${origin}\n`,
+    `OYSTER_OWNER_KEY=${key}\nOYSTER_ORIGIN=${local.address}\n`,
     {
       mode: 0o600,
     },
@@ -107,14 +145,25 @@ async function dev(port: number) {
   ) => `import { singleTenant } from "@fungi.computer/oyster/tenant";
 import worker from "../../oyster/worker.ts";
 export { OysterBinding, OysterRegistry, OysterInstance, OysterMcp, OysterInstallationExecutor } from "../../oyster/worker.ts";
+const served = ${JSON.stringify(origin)};
 export default { async fetch(request, env, context) {
-  if (await singleTenant(env.OYSTER_ORIGIN).resolve(request) === null)
-    return new Response("This App runs at " + env.OYSTER_ORIGIN + "/apps/app/. Open it there.", { status: 404 });
+  if (await singleTenant(served).resolve(request) === null)
+    return new Response("This App runs at " + served + "/apps/app/. Open it there.", { status: 404 });
+  const { pathname, search } = new URL(request.url);
   const headers = new Headers(request.headers);
+  // Oyster knows itself by its stored address. A page on the old port is another
+  // program's now and must not pass for this one.
+  const origin = headers.get("Origin");
+  if (origin === served) headers.set("Origin", env.OYSTER_ORIGIN);
+  else if (origin === env.OYSTER_ORIGIN) headers.set("Origin", "null");
   headers.set("Authorization", "Bearer " + env.OYSTER_OWNER_KEY);
-  const response = await worker.fetch(new Request(request, { headers }), env, context);
+  const response = await worker.fetch(new Request(env.OYSTER_ORIGIN + pathname + search, new Request(request, { headers })), env, context);
   const result = new Response(response.body, response);
-  if (new URL(request.url).pathname === "/apps/app/") result.headers.set("Content-Security-Policy", ${JSON.stringify(developmentCsp)});
+  for (const name of ["Location", "Content-Security-Policy"]) {
+    const value = result.headers.get(name);
+    if (value !== null) result.headers.set(name, value.replaceAll(env.OYSTER_ORIGIN, served));
+  }
+  if (pathname === "/apps/app/") result.headers.set("Content-Security-Policy", ${JSON.stringify(developmentCsp)});
   result.headers.set("X-Fungi-App-Release", ${JSON.stringify(z.object({ releaseId: z.string() }).parse(JSON.parse(release)).releaseId)});
   return result;
 } };
@@ -134,7 +183,7 @@ export default { async fetch(request, env, context) {
       "--config",
       join(directory, "wrangler.json"),
       "--persist-to",
-      join(root, ".wrangler"),
+      data,
     ],
     {
       cwd: root,
@@ -188,8 +237,11 @@ export default { async fetch(request, env, context) {
     });
     if (!response.ok)
       throw new CommandError(
-        `The local Oyster refused the App (HTTP ${String(response.status)}). Its lines above say why.`,
+        local.unknown
+          ? `The local Oyster refused the App (HTTP ${String(response.status)}). If you started this App on another port before, run it once more with that --port; after that, every port works with your data. Otherwise its lines above say why.`
+          : `The local Oyster refused the App (HTTP ${String(response.status)}). Its lines above say why.`,
       );
+    await local.confirm();
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
   let rebuilding = false;

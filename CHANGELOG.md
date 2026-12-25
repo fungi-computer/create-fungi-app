@@ -1,5 +1,21 @@
 # create-fungi-app
 
+## 0.0.424
+
+### Patch Changes
+
+- Changes since 0.0.423:
+
+  - fix(deps): update undici, the MCP server, Wrangler, semver and smol-toml
+  - fix(create-fungi-app): say that the first build needs the npm registry
+  - fix(oyster): keep an App's local data when its port changes
+  - fix(oyster): build npm Apps with the Vite they pin
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/oyster@0.95.0
+  - @fungi.computer/puffball@0.28.0
+
 ## 0.0.423
 
 ### Patch Changes

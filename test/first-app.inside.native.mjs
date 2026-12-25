@@ -62,12 +62,25 @@ const npmVersion = async () =>
 const createApp = () =>
   spawn("npm", ["create", "fungi-app@latest", "my-app"], options(homedir()));
 const buildApp = () => spawn("npm", ["run", "build"], options());
-async function greet(origin, installation) {
-  const response = await fetch(`${origin}/apps/${installation}/methods/greet`, {
+async function startDev(port) {
+  const dev = watch(
+    spawn("npm", ["run", "dev", "--", "--port", port], options()),
+  );
+  for (let attempt = 0; !dev.output().includes("App ready at"); attempt++) {
+    assert.ok(attempt < 480 && dev.child.exitCode === null, dev.output());
+    await delay(500);
+  }
+  console.log(`npm run dev on port ${port}: ready`);
+  return dev;
+}
+const callGreet = (origin, installation, headers = {}) =>
+  fetch(`${origin}/apps/${installation}/methods/greet`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify({ name: "Oyster" }),
   });
+async function greet(origin, installation, headers) {
+  const response = await callGreet(origin, installation, headers);
   assert.equal(response.status, 200, await response.clone().text());
   assert.deepEqual(await response.json(), { message: "Hello, Oyster!" });
 }
@@ -88,14 +101,7 @@ if (process.argv[2] === "--journey=refused") {
   await succeed(createApp());
 
   const origin = "http://127.0.0.1:61347";
-  const dev = watch(
-    spawn("npm", ["run", "dev", "--", "--port", "61347"], options()),
-  );
-  for (let attempt = 0; !dev.output().includes("App ready at"); attempt++) {
-    assert.ok(attempt < 480 && dev.child.exitCode === null, dev.output());
-    await delay(500);
-  }
-  console.log("npm run dev: ready");
+  const dev = await startDev("61347");
   await greet(origin, "app");
 
   const releases = [];
@@ -137,9 +143,48 @@ if (process.argv[2] === "--journey=refused") {
     ),
   );
   await greet(origin, "published");
+
+  // An App made with the first template keeps building after its owner updates
+  // only our packages: it still pins the Vite that template gave it.
+  const manifestPath = join(app, "package.json");
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  assert.notEqual(manifest.devDependencies.vite, "8.2.2");
+  manifest.devDependencies.vite = "8.2.2";
+  await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
+  await succeed(spawn("npm", ["install"], options()));
+  await succeed(buildApp());
+  await succeed(
+    spawn(
+      "npx",
+      [
+        "@fungi.computer/oyster",
+        "install",
+        "./dist",
+        "--installation-id",
+        "first-template",
+        "--yes",
+      ],
+      options(app, { OYSTER_URL: origin, OYSTER_OWNER_KEY: key }),
+    ),
+  );
+  await greet(origin, "first-template");
   // Ctrl-C in a terminal reaches npm and everything it started.
   signalProcessGroup(dev.child.pid, "SIGINT");
   await dev.exit;
+
+  // Another port serves the same local data: what was installed still answers.
+  const moved = "http://127.0.0.1:61348";
+  const second = await startDev("61348");
+  for (const installation of ["app", "published", "first-template"])
+    await greet(moved, installation, { Origin: moved });
+  const host = await fetch(`${moved}/apps/published/`);
+  assert.equal(host.status, 200);
+  assert.doesNotMatch(host.headers.get("content-security-policy"), /:61347/u);
+  // Whatever runs on the old port now is another program, not this Oyster.
+  const stranger = await callGreet(moved, "app", { Origin: origin });
+  assert.equal(stranger.status, 403, await stranger.text());
+  signalProcessGroup(second.child.pid, "SIGINT");
+  await second.exit;
 
   // A failure names its reason and the next step, not only that it failed.
   const lock = await readFile(join(app, "package-lock.json"), "utf8");
