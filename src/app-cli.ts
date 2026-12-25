@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { supportsNode } from "./node-runtime.js";
+import { supportsHost } from "./node-runtime.js";
 
-if (supportsNode("fungi-app")) await import("./run-app-cli.js");
+if (supportsHost("fungi-app")) await import("./run-app-cli.js");
 else process.exitCode = 1;

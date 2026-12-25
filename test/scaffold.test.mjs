@@ -25,6 +25,18 @@ test("the scaffold supports the same Node releases as Oyster", async () => {
   );
 });
 
+test("the entries refuse below exactly the manifest's Node floor", async () => {
+  const { engines } = JSON.parse(
+    await readFile(new URL("../package.json", import.meta.url), "utf8"),
+  );
+  const [, major, minor] = engines.node.match(/^>=(\d+)\.(\d+)$/u);
+  const source = await readFile(
+    new URL("../src/node-runtime.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, new RegExp(`= \\[${major}, ${minor}\\] as const;`, "u"));
+});
+
 for (const command of ["cli", "app-cli"]) {
   test(`${command} checks Node before loading the command`, () => {
     const entry = new URL(`../src/${command}.ts`, import.meta.url);
@@ -36,6 +48,15 @@ for (const command of ["cli", "app-cli"]) {
         "--input-type=module",
         "--eval",
         `Object.defineProperty(process.versions, "node", { value: "24.1.0" });
+         // An old Node may not load any package before it is refused.
+         const { registerHooks } = await import("node:module");
+         registerHooks({
+           resolve(specifier, context, next) {
+             if (!/^(?:node:|file:|\\.)/u.test(specifier))
+               throw new Error(\`loaded \${specifier} before the Node check\`);
+             return next(specifier, context);
+           },
+         });
          await import(${JSON.stringify(entry.href)});`,
         "--",
         "--help",
@@ -46,6 +67,32 @@ for (const command of ["cli", "app-cli"]) {
     assert.match(
       result.stderr,
       /needs Node 24\.2\.0 or newer; this is Node 24\.1\.0\./u,
+    );
+    assert.equal(result.stdout, "");
+  });
+}
+
+for (const command of ["cli", "app-cli"]) {
+  test(`${command} refuses Windows with the real reason`, () => {
+    const entry = new URL(`../src/${command}.ts`, import.meta.url);
+    const result = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        import.meta.resolve("tsx"),
+        "--input-type=module",
+        "--eval",
+        `Object.defineProperty(process, "platform", { value: "win32" });
+         await import(${JSON.stringify(entry.href)});`,
+        "--",
+        "--help",
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 1);
+    assert.match(
+      result.stderr,
+      /does not support Windows yet; run it inside WSL/u,
     );
     assert.equal(result.stdout, "");
   });

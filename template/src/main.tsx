@@ -6,8 +6,8 @@ import "@fungi.computer/caps/fonts.css";
 
 const root = document.getElementById("app");
 if (root === null) throw new Error("App mount is missing.");
-const session = await connectApp({
-  host: "parent",
-});
-window.addEventListener("pagehide", () => session.dispose(), { once: true });
+// A visitor at the App's public address opens the page without a Team.
+const session =
+  window.parent === window ? null : await connectApp({ host: "parent" });
+window.addEventListener("pagehide", () => session?.dispose(), { once: true });
 createRoot(root).render(<App session={session} />);

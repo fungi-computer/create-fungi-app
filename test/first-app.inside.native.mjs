@@ -90,12 +90,25 @@ console.log(`Node ${process.versions.node}, npm ${bundled}`);
 
 if (process.argv[2] === "--journey=refused") {
   // This Node is too old for Oyster: the first command must say so.
-  const refused = await finish(createApp());
-  assert.notEqual(refused.code, 0);
-  assert.match(
-    refused.output,
-    /needs Node 24\.2\.0 or newer; this is Node [\d.]+\. Install a current Node from https:\/\/nodejs\.org and try again\./u,
+  const appCommand = spawn(
+    "npm",
+    ["exec", "--yes", "--package=create-fungi-app@latest", "--", "fungi-app"],
+    options(homedir()),
   );
+  for (const [command, child] of [
+    ["create-fungi-app", createApp()],
+    ["fungi-app", appCommand],
+  ]) {
+    const refused = await finish(child);
+    assert.notEqual(refused.code, 0);
+    assert.match(
+      refused.output,
+      new RegExp(
+        `${command} needs Node 24\\.2\\.0 or newer; this is Node [\\d.]+\\. Install a current Node from https://nodejs\\.org and try again\\.`,
+        "u",
+      ),
+    );
+  }
 } else {
   assert.notEqual(bundled, "11.19.0", "Use an image whose npm is not the pin");
   await succeed(createApp());

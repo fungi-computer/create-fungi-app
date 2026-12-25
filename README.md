@@ -81,26 +81,10 @@ or funded provider services, and does not map your laptop's files into a
 Computer. Development admits local requests as its owner; use it for trusted
 source, not as a production authentication or isolation proof.
 
-### Measured startup
+### Startup time
 
-In a Linux trial on October 28, 2026, the locally packed candidate took **53.8
-seconds** from starting the scaffold command to the first working browser
-greeting, under the conditions below:
-
-| Step                                   | Elapsed |
-| -------------------------------------- | ------- |
-| Scaffold and install                   | 42.3 s  |
-| Scaffold → first working App greeting  | 53.8 s  |
-| Saved UI/backend edit → changed result | 11.0 s  |
-| Separate `npm run build`               | 10.6 s  |
-
-The cold run used a fresh HOME and empty npm cache on Linux, with Docker blocked
-and no inherited Fungi or Cloudflare credentials. Node/npm/Git were already
-installed. The packed-release proof served Fungi packages from local tarballs
-and downloaded other dependencies from npm. Packing and toolchain/browser
-installation were outside the clock. The saved-edit measurement reused the
-running App. These are observed times, not a two-minute guarantee on another
-machine or network.
+On a Linux test machine a cold start, from the create command to the first
+working greeting, took under a minute, with Fungi's packages served locally.
 
 ## Examples
 

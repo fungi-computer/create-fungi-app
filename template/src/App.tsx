@@ -11,11 +11,16 @@ import {
 } from "@fungi.computer/caps/components/card";
 import { greetingInput, greetingOutput } from "./backend/methods.js";
 
-export function App({ session }: { session: AppRoot }) {
-  const [message, setMessage] = useState("Your App is running inside Oyster.");
+export function App({ session }: { session: AppRoot | null }) {
+  const [message, setMessage] = useState(
+    session === null
+      ? "Only the Team that runs this App can use its backend."
+      : "Your App is running inside Oyster.",
+  );
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Error | null>(null);
   async function greet() {
+    if (session === null) return;
     setBusy(true);
     setFailure(null);
     try {
@@ -40,7 +45,11 @@ export function App({ session }: { session: AppRoot }) {
         <p role="status">{failure?.message ?? message}</p>
       </CardContent>
       <CardFooter>
-        <Button loading={busy} disabled={busy} onClick={() => void greet()}>
+        <Button
+          loading={busy}
+          disabled={busy || session === null}
+          onClick={() => void greet()}
+        >
           Say hello
         </Button>
       </CardFooter>

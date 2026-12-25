@@ -1,18 +1,21 @@
-import { createRequire } from "node:module";
-import semver from "semver";
-import { z } from "zod";
+// Nothing may be imported here: an old Node has to reach this refusal before it
+// loads any package. test/scaffold.test.mjs holds the floor to the manifest's.
+const [major, minor] = [24, 2] as const;
 
-// Check the installed manifest before importing Lantern or the App builder.
-export function supportsNode(command: string): boolean {
-  const { engines } = z
-    .object({ engines: z.object({ node: z.string() }) })
-    .parse(createRequire(import.meta.url)("../package.json"));
+export function supportsHost(command: string): boolean {
+  // Installing and building need POSIX process groups and a POSIX npm launcher.
+  if (process.platform === "win32") {
+    process.stderr.write(
+      `${command} does not support Windows yet; run it inside WSL2 (Windows Subsystem for Linux).\n`,
+    );
+    return false;
+  }
   const actual = process.versions.node;
-  if (semver.satisfies(actual, engines.node, { includePrerelease: true }))
+  const [actualMajor = 0, actualMinor = 0] = actual.split(".").map(Number);
+  if (actualMajor > major || (actualMajor === major && actualMinor >= minor))
     return true;
-  const minimum = semver.minVersion(engines.node)?.version ?? engines.node;
   process.stderr.write(
-    `${command} needs Node ${minimum} or newer; this is Node ${actual}. Install a current Node from https://nodejs.org and try again.\n`,
+    `${command} needs Node ${String(major)}.${String(minor)}.0 or newer; this is Node ${actual}. Install a current Node from https://nodejs.org and try again.\n`,
   );
   return false;
 }

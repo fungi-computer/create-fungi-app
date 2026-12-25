@@ -1,5 +1,25 @@
 # create-fungi-app
 
+## 0.0.425
+
+### Patch Changes
+
+- Changes since 0.0.424:
+
+  - fix(create-fungi-app): check the Node version before loading any package
+  - fix(create-fungi-app): refuse Windows with the real reason
+  - fix(readmes): drop internal notes and narrow two claims
+  - fix(readmes): commands that work and claims that are true
+  - fix(create-fungi-app): show a visitor the starter's page
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/cairn@0.1.3
+  - @fungi.computer/oyster@0.96.0
+  - @fungi.computer/puffball@0.29.0
+  - @fungi.computer/lantern@0.4.15
+
 ## 0.0.424
 
 ### Patch Changes

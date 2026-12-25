@@ -29,10 +29,9 @@ for (const spec of Object.values(consumer.dependencies)) {
   archives.set(manifest.name, { manifest, path });
 }
 let origin;
-// A published package outside the local closure (the scaffold installs
-// agar-browser from npm) pins the versions npm serves, so a local publication
-// is served alongside the published versions of the same package, never
-// instead of them.
+// A published package outside the local closure pins the versions npm serves,
+// so a local publication is served alongside the published versions of the same
+// package, never instead of them.
 async function publishedVersions(url) {
   const reply = await globalThis.fetch(`https://registry.npmjs.org${url}`);
   if (reply.status === 404) return {};
