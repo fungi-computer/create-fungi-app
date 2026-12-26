@@ -90,16 +90,18 @@ console.log(`Node ${process.versions.node}, npm ${bundled}`);
 
 if (process.argv[2] === "--journey=refused") {
   // This Node is too old for Oyster: the first command must say so.
-  const appCommand = spawn(
-    "npm",
-    ["exec", "--yes", "--package=create-fungi-app@latest", "--", "fungi-app"],
-    options(homedir()),
-  );
-  for (const [command, child] of [
-    ["create-fungi-app", createApp()],
+  // Each starts when its turn comes: an exit nobody listens for yet is lost.
+  const appCommand = () =>
+    spawn(
+      "npm",
+      ["exec", "--yes", "--package=create-fungi-app@latest", "--", "fungi-app"],
+      options(homedir()),
+    );
+  for (const [command, start] of [
+    ["create-fungi-app", createApp],
     ["fungi-app", appCommand],
   ]) {
-    const refused = await finish(child);
+    const refused = await finish(start());
     assert.notEqual(refused.code, 0);
     assert.match(
       refused.output,
