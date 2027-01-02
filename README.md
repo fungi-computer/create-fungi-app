@@ -104,12 +104,13 @@ npm run build
 ```
 
 The build writes `dist/release.json` and `dist/artifacts/`. The generated
-`README.md` shows `oyster install ./dist` (or `./dist/release.json`) using
-`OYSTER_URL` and `OYSTER_OWNER_KEY`. The CLI delegates to the existing
-`@fungi.computer/oyster/pack` uploader; it does not deploy an Oyster.
+`README.md` shows `npx @fungi.computer/oyster install ./dist` (or
+`./dist/release.json`) using `OYSTER_URL` and `OYSTER_OWNER_KEY`. The CLI
+delegates to the existing `@fungi.computer/oyster/pack` uploader; it does not
+deploy an Oyster.
 
 To use committed source instead, push the generated App to a Bonsai repository
-and choose **Make this an App** in repository Settings. The root
+and choose **More → Repository settings → Make this an App**. The root
 `package.json#fungi.build` supplies the recipe. Registration does not build or
 install. Subsequent accepted main pushes build the new commit on a hosted
 backend and install only after success and within existing approval. New

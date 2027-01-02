@@ -1,5 +1,17 @@
 # create-fungi-app
 
+## 0.0.480
+
+### Patch Changes
+
+- Changes since 0.0.479:
+
+  - fix(readmes): give install commands and menu names that match what ships
+
+- Updated dependencies
+  - @fungi.computer/oyster@0.113.0
+  - @fungi.computer/puffball@0.31.1
+
 ## 0.0.479
 
 ### Patch Changes

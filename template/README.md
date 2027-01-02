@@ -33,7 +33,7 @@ state stays under `.wrangler/`. No Computer or container is configured. Computer
 files, shell commands, processes and port previews need an attached Computer.
 Team sign-in/grants and funded provider services are not emulated. See the
 [create-fungi-app quickstart](https://docs.fungi.computer/create-fungi-app/quickstart/)
-for the measured cold-start time and the local/hosted boundary.
+for what runs locally and what needs a host.
 
 `src/backend/methods.ts` declares the method's input and output schemas and its
 handler. `src/backend/index.ts` exports the Durable Object facet. The
@@ -69,12 +69,12 @@ installation request. A failed upload or installation exits nonzero; the command
 does not provision or deploy an Oyster.
 
 For repository-driven authoring, commit the App's root `package.json` and its
-`fungi.build` recipe on main, push to a repository in Bonsai, then open its
-Settings and choose **Make this an App**. Registration reads committed metadata,
-not dirty working files, and does not build or install. Later accepted main
-pushes build that exact commit on an attached hosted backend. Successful builds
-may reuse existing approval; new permissions produce `needs_consent` and leave
-any previous Release running. Local-only Computers return `no_backend`.
+`fungi.build` recipe on main, push to a repository in Bonsai, then choose **More
+→ Repository settings → Make this an App**. Registration reads committed
+metadata, not dirty working files, and does not build or install. Later accepted
+main pushes build that exact commit on an attached hosted backend. Successful
+builds may reuse existing approval; new permissions produce `needs_consent` and
+leave any previous Release running. Local-only Computers return `no_backend`.
 
 The same Release format is used by Fungi. Building creates the Release locally;
 it does not install or publish it.
